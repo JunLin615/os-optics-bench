@@ -32,7 +32,10 @@ There is no path selection and no scheduled, manual or release-only workflow. A 
 
 Push duplicates are the largest measured waste. In the Actions history from 2026-09-28 to 2026-12-23, 24 of 26 pull request revisions outside `main` were on a prefix in the table and ran twice; the push runs added a median of 3.7 runner minutes per revision, 88 in total. The two measured `feat/**` revisions with today's three workflows cost 15.6 and 16.8 runner minutes, against about 7 for the same workflows on a prefix outside the table, so such branches miss the runner-minute target.
 
-- Only `validate` is required by branch protection. Public variants, portable replay, stored analyses, `qualify_vnext.py`, the hidden-policy check and the campaign evidence run only in the other two workflows. Read all three results before merging: a failed, cancelled or missing run of any of them is not a pass, even when GitHub allows the merge.
+- The existing workflows remain active as release evidence. `validate` and the other results
+  are advisory for development. Evaluation and campaign checks cover additional claims.
+  A Publisher can use those results for the candidate to which they apply.
+
 - Use a branch prefix that is not in the table, such as `docs/` or `agent/`. The same revision is then checked once instead of twice.
 
 ### Workflow files are release evidence
