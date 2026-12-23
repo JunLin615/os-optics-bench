@@ -30,6 +30,8 @@ These are optimization targets. They are never a timeout, a new required check, 
 
 There is no path selection and no scheduled, manual or release-only workflow. A measured revision cost 7.6 runner minutes and 3.7 minutes of feedback (runs 43061052102, 43061052252 and 43061052079), whatever it changed, so documentation-only changes currently miss their target.
 
+Push duplicates are the largest measured waste. In the Actions history from 2026-09-28 to 2026-12-23, 24 of 26 pull request revisions outside `main` were on a prefix in the table and ran twice; the push runs added a median of 3.7 runner minutes per revision, 88 in total. The two measured `feat/**` revisions with today's three workflows cost 15.6 and 16.8 runner minutes, against about 7 for the same workflows on a prefix outside the table, so such branches miss the runner-minute target.
+
 - Only `validate` is required by branch protection. Public variants, portable replay, stored analyses, `qualify_vnext.py`, the hidden-policy check and the campaign evidence run only in the other two workflows. Read all three results before merging: a failed, cancelled or missing run of any of them is not a pass, even when GitHub allows the merge.
 - Use a branch prefix that is not in the table, such as `docs/` or `agent/`. The same revision is then checked once instead of twice.
 
