@@ -9,3 +9,15 @@
 - Normal benchmark execution and grading must never require an expert in the loop. Use unit-aware numerical checks, executable physics, structured constraints, and calibrated bounded semantic judging as appropriate. Do not mark a case release-verified until its autonomous oracle is tested against valid alternatives and adversarial invalid answers.
 - Run `python tools/validate_cases.py`, `python tools/check_corpus.py`, `python -m unittest discover -s tests`, `python tools/run_case_fixtures.py`, `python tools/check_verification_status.py`, `python tools/render_cases.py --check`, `python tools/generate_coverage.py --check`, and `python tools/qualify_release.py --check` before a PR. Keep the original HTML seed unchanged.
 - Use GitHub Issues for design problems and focused PRs against `main` for changes. Explain scientific assumptions, case lineage, accepted alternatives, validator evidence, and limitations. Do not expand the case bank merely to increase its size.
+
+## GitHub issues
+
+Owner-authorized Developers may create, update, comment on, close and reopen GitHub issues
+within their assignment without further approval. Never delete issues.
+
+- For a full fix, prefer `Closes #123` in the PR description so the issue closes on merge
+  into `main`. Developers may also close resolved issues directly, including earlier fixes.
+- For partial work, use `Refs #123`, record what remains and keep the issue open.
+  Reopen an issue if the problem persists or returns.
+- Close duplicates with a link to the issue that tracks the work. Briefly explain why
+  an obsolete issue no longer applies.
