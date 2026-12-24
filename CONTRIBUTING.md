@@ -23,7 +23,7 @@ These are optimization targets. They are never a timeout, a new required check, 
 
 | Event | Workflows |
 | --- | --- |
-| Pull request, any change | `ci.yml` (required check `validate`), `evaluation.yml` and `campaign.yml`, each in full |
+| Pull request, any change | `ci.yml` (job `validate`), `evaluation.yml` and `campaign.yml`, each in full |
 | Push to `main` | the same three |
 | Push to `feat/**`, `fix/**` or `research/**` | `ci.yml` and `evaluation.yml`, in addition to the pull request runs |
 | Push to `baseline/**` | `campaign.yml`, in addition to the pull request run |
@@ -53,7 +53,7 @@ Do not regenerate a release candidate manifest, or drop a file from its evidence
 - State in the pull request what the check catches, its trigger, frequency and runner minutes, and what it replaces. Remove duplicated work before adding jobs or shards.
 - If a check stops running on every pull request, name the trigger that still runs it.
 - Selection by path must run everything for an unknown path, an unknown event or a missing comparison base, and must see deletions and both sides of a rename. Checks hash or read case files, fixtures, `runs/`, schemas, `tools/`, `tests/`, generated question views and the generated reports in `docs/` (coverage, scoring readiness, qualification and campaign results), so a Markdown suffix alone does not make a file prose.
-- A selected job that is skipped, cancelled or failed never counts as a pass, and its result must reach the required check.
+- A selected job that is skipped, cancelled or failed never counts as a pass, and the workflow's result must show it.
 - Changes to scoring, physics, schemas, dependencies, release evidence or CI may exceed the targets. Record the reason and the actual cost in the pull request.
 
 ### Measuring and reviewing the cost
