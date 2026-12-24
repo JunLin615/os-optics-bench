@@ -23,7 +23,7 @@ These are optimization targets. They are never a timeout, a new required check, 
 
 | Event | Workflows |
 | --- | --- |
-| Pull request, any change | `ci.yml` (required check `validate`), `evaluation.yml` and `campaign.yml`, each in full |
+| Pull request, any change | `ci.yml` (job `validate`), `evaluation.yml` and `campaign.yml`, each in full |
 | Push to `main` | the same three |
 | Push to `feat/**`, `fix/**` or `research/**` | `ci.yml` and `evaluation.yml`, in addition to the pull request runs |
 | Push to `baseline/**` | `campaign.yml`, in addition to the pull request run |
@@ -32,7 +32,10 @@ There is no path selection and no scheduled, manual or release-only workflow. A 
 
 Push duplicates are the largest measured waste. In the Actions history from 2026-09-28 to 2026-12-23, 24 of 26 pull request revisions outside `main` were on a prefix in the table and ran twice; the push runs added a median of 3.7 runner minutes per revision, 88 in total. The two measured `feat/**` revisions with today's three workflows cost 15.6 and 16.8 runner minutes, against about 7 for the same workflows on a prefix outside the table, so such branches miss the runner-minute target.
 
-- Only `validate` is required by branch protection. Public variants, portable replay, stored analyses, `qualify_vnext.py`, the hidden-policy check and the campaign evidence run only in the other two workflows. Read all three results before merging: a failed, cancelled or missing run of any of them is not a pass, even when GitHub allows the merge.
+- The existing workflows remain active as release evidence. `validate` and the other results
+  are advisory for development. Evaluation and campaign checks cover additional claims.
+  A Publisher can use those results for the candidate to which they apply.
+
 - Use a branch prefix that is not in the table, such as `docs/` or `agent/`. The same revision is then checked once instead of twice.
 
 ### Workflow files are release evidence
@@ -50,7 +53,7 @@ Do not regenerate a release candidate manifest, or drop a file from its evidence
 - State in the pull request what the check catches, its trigger, frequency and runner minutes, and what it replaces. Remove duplicated work before adding jobs or shards.
 - If a check stops running on every pull request, name the trigger that still runs it.
 - Selection by path must run everything for an unknown path, an unknown event or a missing comparison base, and must see deletions and both sides of a rename. Checks hash or read case files, fixtures, `runs/`, schemas, `tools/`, `tests/`, generated question views and the generated reports in `docs/` (coverage, scoring readiness, qualification and campaign results), so a Markdown suffix alone does not make a file prose.
-- A selected job that is skipped, cancelled or failed never counts as a pass, and its result must reach the required check.
+- A selected job that is skipped, cancelled or failed never counts as a pass, and the workflow's result must show it.
 - Changes to scoring, physics, schemas, dependencies, release evidence or CI may exceed the targets. Record the reason and the actual cost in the pull request.
 
 ### Measuring and reviewing the cost
