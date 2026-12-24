@@ -8,6 +8,8 @@ Canonical case YAML is the source of truth. Rendered HTML and Markdown are gener
 
 Before opening a PR, run `python tools/validate_cases.py`, `python -m unittest discover -s tests`, and `python tools/render_cases.py --check`. Include the case IDs or files changed, scientific justification, validator evidence, accepted alternative answers tested, and any unresolved limitations. A case with uncertain physics or unreliable automatic scoring should remain in development or be quarantined, rather than enter a scored release.
 
+Owner-authorized Developers can [manage issues within their assignment](AGENTS.md#github-issues) without further approval.
+
 ## CI policy and budget
 
 ### Targets
