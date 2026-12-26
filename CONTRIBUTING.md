@@ -6,9 +6,11 @@ For a benchmark case, describe the free-space experimental objective, assumption
 
 Canonical case YAML is the source of truth. Rendered HTML and Markdown are generated artifacts. The original 64-case HTML seed is preserved as provenance and must not be edited. Pilot content is authored in English first; a Chinese version can follow once the English cases are finalized.
 
-Before opening a PR, run `python tools/validate_cases.py`, `python -m unittest discover -s tests`, and `python tools/render_cases.py --check`. Include the case IDs or files changed, scientific justification, validator evidence, accepted alternative answers tested, and any unresolved limitations. A case with uncertain physics or unreliable automatic scoring should remain in development or be quarantined, rather than enter a scored release.
+For case changes, useful checks include `python tools/validate_cases.py`, `python -m unittest discover -s tests`, and `python tools/render_cases.py --check`. Include the case IDs or files changed, scientific justification, validator evidence, accepted alternative answers tested, and any unresolved limitations. A case with uncertain physics or unreliable automatic scoring should remain in development or be quarantined, rather than enter a scored release.
 
-Owner-authorized Developers can [manage issues within their assignment](AGENTS.md#github-issues) without further approval.
+Owner-authorized Developers can [decide architecture and technical versions](AGENTS.md#developer-authority)
+and [manage issues within their assignment](AGENTS.md#github-issues) without further approval.
+Release numbering and publication require separate authorization.
 
 ## CI policy and budget
 
@@ -67,7 +69,7 @@ Do not regenerate a release candidate manifest, or drop a file from its evidence
 
 ### Local runs
 
-Run the checks that match your change before opening a pull request. A green hosted run on the same tree need not be repeated by hand, and a local pass does not replace a hosted check. Do not wait for jobs that do not apply to the change.
+Developers choose checks and reviews, including none. Advisory results do not block development merges. Report known failures honestly and keep release qualification separate.
 
 ## Licensing
 
