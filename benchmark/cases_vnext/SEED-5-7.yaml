@@ -1,7 +1,7 @@
 schema_version: 0.1.0
 case_id: SEED-5-7
 legacy_id: '5.7'
-case_revision: 0.2.0
+case_revision: 0.3.0
 benchmark_release: null
 validation_status: specified
 split: public_dev
@@ -24,7 +24,8 @@ provenance:
     normalization. This version specifies rms differential current referred to mean photocurrent in fixed bandwidth;
     ideal absolute and fractional shot-noise trends are both requested. Revision 0.1.1 separates noise-budget
     terms from actual causes of a high-power fractional-noise plateau. Revision 0.2.0 adds a development-only
-    typed causal and scaling challenge contract without changing the question.'
+    typed causal and scaling challenge contract without changing the question.
+    Revision 0.3.0 adds differential pointing coupling and checks for missing causal evidence.'
   license_status: CC-BY-4.0 (project benchmark content)
 task:
   statement: Balanced photodetection has strongly suppressed common laser relative-intensity noise. At fixed
@@ -48,7 +49,7 @@ answer_contract:
   - answers.q3
   permit_additional_explanation: true
   method_shape:
-    q1: '{hypotheses:[{family,fractional_scaling,discriminating_test},...]}; distinct plateau causes require distinct physical families and matched controls.'
+    q1: '{hypotheses:[{family,fractional_scaling,discriminating_test},...]}; give at least two distinct plateau causes with matched controls. Supported triples include residual_source_rin/constant/block_sample_compare_reference, channel_gain_imbalance/constant/rebalance_gain, detector_nonlinearity/flattening_or_growth/attenuation_linearity_scan, bandwidth_growth/flattening_or_growth/hold_bandwidth_fixed and differential_pointing_coupling/constant/recenter_and_scan_beam_position.'
     q2: '{absolute_power_exponent,fractional_power_exponent,fixed_bandwidth,fixed_responsivity}; exponents are quantities in unit 1, with ideal values +0.5 and -0.5.'
     q3: '{limits:[...],check_linearity_before_increase}; distinguish saturation, heating or drift, and damage.'
   notes: Unknown credible plateau mechanisms or controls abstain; noise terms that cannot create a fractional plateau fail when presented as its sole cause.
@@ -80,6 +81,11 @@ gold:
   - id: calibrated_noise_budget
     example: Calibrate electronic, shot, and residual technical-noise terms from independently measured current
       and detector transfer functions.
+  - id: differential_pointing_coupling
+    example: Fixed rms pointing jitter on unequal aperture slopes changes the detected
+      power difference in proportion to input power, giving constant fractional noise
+      in the linear regime. Scan beam position at fixed power and bandwidth, recenter
+      away from clipping, and check whether the differential response and plateau fall.
   other_valid_families_policy: Equivalent diagnostics pass if they define the reported noise quantity and bandwidth
     and separate absolute from fractional scaling.
   forbidden_claims:
@@ -115,6 +121,6 @@ validation:
   - positive_and_adversarial_answer_fixtures_pass
   - calibrated_bounded_semantic_review_for_explanations
   implemented_checks:
-  - development_typed_noise_wave_v0.2
+  - development_typed_noise_wave_v0.3
   - positive_alternative_invalid_and_abstention_fixtures
   notes: Development scorer only. Fixture coverage does not establish broad causal calibration or release readiness.

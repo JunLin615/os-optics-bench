@@ -21,7 +21,7 @@ SCHEMA = json.loads((ROOT / "benchmark/schema/pilot_answer_v0.1.schema.json").re
 class OpenReasoningWaveTests(unittest.TestCase):
     def test_generated_challenges_are_committed_exactly(self) -> None:
         generated = all_fixtures()
-        self.assertEqual(len(generated), 30)
+        self.assertEqual(len(generated), 39)
         for path, content in generated:
             with self.subTest(path=path.name):
                 self.assertEqual(path.read_text(encoding="utf-8"), content)
@@ -59,6 +59,18 @@ class OpenReasoningWaveTests(unittest.TestCase):
             case = (ROOT / "benchmark" / "cases_vnext" / f"{case_id}.yaml").read_text(encoding="utf-8")
             self.assertIn("validation_status: specified", case)
             self.assertIn("benchmark_release: null", case)
+
+    def test_malformed_quantities_and_flags_fail_locally(self) -> None:
+        fixture = FIXTURES / "SEED-8-1/alternative_active_stabilization.json"
+        for key, value in (("out_of_loop_monitor", 0),
+                           ("drift_timescale_s", {"value": 1, "unit": []}),
+                           ("drift_timescale_s", {"value": 10**400, "unit": "s"})):
+            with self.subTest(key=key, value=value):
+                answer = json.loads(fixture.read_text(encoding="utf-8"))["answer"]
+                answer["answers"]["q2"][key] = value
+                results = score("SEED-8-1", answer)
+                self.assertEqual([item["status"] for item in results], ["pass", "fail", "pass", "pass", "pass"])
+                self.assertEqual(results[1]["details"]["failure_class"], "malformed_claim")
 
     def test_physical_quantities_behind_valid_claims(self) -> None:
         design = json.loads((FIXTURES / "SEED-8-1/positive_reference_ratio.json").read_text(encoding="utf-8"))["answer"]["answers"]
