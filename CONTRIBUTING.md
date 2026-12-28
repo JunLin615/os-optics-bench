@@ -25,32 +25,54 @@ These are optimization targets. They are never a timeout, a new required check, 
 
 ### What runs when
 
-| Event | Workflows |
+The first three workflows are on `main` at `d807b1f`. The fourth is defined in
+[the stable release proposal](https://github.com/JunLin615/os-optics-bench/blob/fc14574c5e08446eaa010e696442ee46fe7eb596/.github/workflows/release-freeze.yml)
+([#16](https://github.com/JunLin615/os-optics-bench/pull/16)). Count it only on revisions that include it.
+
+| Workflow | Events |
 | --- | --- |
-| Pull request, any change | `ci.yml` (job `validate`), `evaluation.yml` and `campaign.yml`, each in full |
-| Push to `main` | the same three |
-| Push to `feat/**`, `fix/**` or `research/**` | `ci.yml` and `evaluation.yml`, in addition to the pull request runs |
-| Push to `baseline/**` | `campaign.yml`, in addition to the pull request run |
+| `ci.yml` (job `validate`) | Any pull request and pushes to `main`, `feat/**`, `fix/**` or `research/**` |
+| `evaluation.yml` | Any pull request and pushes to `main`, `feat/**`, `fix/**` or `research/**` |
+| `campaign.yml` | Any pull request and pushes to `main` or `baseline/**` |
+| `release-freeze.yml` (#16) | Any pull request and pushes to `main` or `release/**` |
 
-There is no path selection and no scheduled, manual or release-only workflow. A measured revision cost 7.6 runner minutes and 3.7 minutes of feedback (runs 43061052102, 43061052252 and 43061052079), whatever it changed, so documentation-only changes currently miss their target.
+There is no path selection and no scheduled, manual or release-only workflow. A measured three-workflow revision cost 7.6 runner minutes and 3.7 minutes of feedback (runs 43061052102, 43061052252 and 43061052079), whatever it changed, so documentation-only changes currently miss their target.
 
-Push duplicates are the largest measured waste. In the Actions history from 2026-09-28 to 2026-12-23, 24 of 26 pull request revisions outside `main` were on a prefix in the table and ran twice; the push runs added a median of 3.7 runner minutes per revision, 88 in total. The two measured `feat/**` revisions with today's three workflows cost 15.6 and 16.8 runner minutes, against about 7 for the same workflows on a prefix outside the table, so such branches miss the runner-minute target.
+In the Actions history from 2026-09-28 to 2026-12-23, 24 of 26 pull request revisions outside `main` duplicated work. The first three workflows' push prefixes accounted for 23 revisions. On the remaining revision, #16's `release/**` head, `release-freeze.yml` ran on both push and pull request. The push runs added a median of 3.7 runner minutes per revision, 88 in total. The two measured `feat/**` revisions with three workflows cost 15.6 and 16.8 runner minutes, against about 7 for the same workflows on a prefix outside the table, so such branches miss the runner-minute target.
 
-- The existing workflows remain active as release evidence. `validate` and the other results
-  are advisory for development. Evaluation and campaign checks cover additional claims.
-  A Publisher can use those results for the candidate to which they apply.
+- Use a branch prefix outside the table, such as `docs/` or `agent/`, to avoid duplicate push checks.
 
-- Use a branch prefix that is not in the table, such as `docs/` or `agent/`. The same revision is then checked once instead of twice.
+### Choosing a result
+
+All results are advisory for development. For release qualification a Publisher checks the
+evidence for the specific candidate and release line. A passing development job alone
+does not qualify a release.
+
+| Question | Result to inspect |
+| --- | --- |
+| Are the canonical cases, fixtures, verification status, English views and coverage consistent? | `validate` also runs the unit suite and checks 0.1.0-rc1 evidence. |
+| Can the evaluation be replayed? | `evaluation.yml` adds `tools.protocols`, `tools.case_library`, public variants, portable replay, stored baseline analyses, 0.2.0-rc1 qualification and the hidden family map. |
+| Can the stored multi-model campaign be reproduced? | `campaign.yml` checks the model runs, variant probes, campaign analysis, evidence hashes and attestations. |
+| Does the stable candidate preserve earlier evidence and pass its own qualification? | `release-freeze.yml` adds Chinese view and parity checks, development fixture regeneration checks, all three qualification commands and frozen-history verification. |
 
 ### Workflow files are release evidence
 
-`ci.yml` is pinned by SHA-256 in `benchmark/releases/0.1.0-rc1.json`, and `ci.yml` and `evaluation.yml` in `benchmark/releases/0.2.0-rc1.json`. Changing one byte of them, comments included, makes `qualify_release.py --check` or `qualify_vnext.py --check` fail. Before editing, renaming or removing any workflow, find its pins on `main` and on any open release branch:
+`ci.yml` is pinned by SHA-256 in `benchmark/releases/0.1.0-rc1.json`, and `ci.yml` and `evaluation.yml` in `benchmark/releases/0.2.0-rc1.json`. In #16, `benchmark/releases/0.2.0.json` pins all four workflows, including `campaign.yml` and `release-freeze.yml`. Changing a pinned byte, comments included, breaks the corresponding qualification check. Before editing, renaming or removing any workflow, find its pins on `main` and on any open release branch:
 
 ```sh
 git grep -n '\.github/workflows/' -- benchmark/releases tools
 ```
 
-Do not regenerate a release candidate manifest, or drop a file from its evidence list, to get a CI edit through. How frozen releases are verified after a workflow changes is a maintainer decision that needs its own pull request. Once it is settled, remove the known repetition first: the unit suite runs in two workflows, `qualify_release.py --check` in three and `qualify_vnext.py --check` in two.
+Do not regenerate a release candidate manifest, or drop a file from its evidence list, to get a CI edit through. How frozen releases are verified after a workflow changes is a maintainer decision that needs its own pull request.
+
+Once the pins are addressed, reuse successful results only for matching checked-out
+content, environment and check inputs. A push head and a pull request merge tree can
+differ. For identical inputs a `release/**` push and its pull request could share the
+freeze result. Within a revision, `validate` could supply the unit suite and
+`qualify_release.py --check` to evaluation and freeze, and the latter check to
+campaign. Evaluation could supply `qualify_vnext.py --check` to campaign and freeze,
+and campaign could supply the shared campaign analysis to freeze. Keep each distinct
+qualification and evidence check covered.
 
 ### Adding or changing a check
 
