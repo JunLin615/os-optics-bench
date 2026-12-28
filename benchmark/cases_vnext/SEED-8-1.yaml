@@ -1,7 +1,7 @@
 schema_version: 0.1.0
 case_id: SEED-8-1
 legacy_id: '8.1'
-case_revision: 0.2.0
+case_revision: 0.3.0
 benchmark_release: null
 validation_status: specified
 split: public_dev
@@ -26,7 +26,9 @@ provenance:
     setup as separate alternatives. Clarification: 10^-4 is a relative
     transmission-change target, not a guarantee of attainable precision; require a noise, bandwidth, drift,
     and linearity argument. Three alternatives must differ in measurement principle. Revision 0.2.0 adds
-    a development-only typed functional challenge contract without changing the question.'
+    a development-only typed functional challenge contract without changing the question.
+    Revision 0.3.0 adds interleaved blank and sample paths on one detector and checks the
+    controls on every proposed implementation.'
   license_status: CC-BY-4.0 (project benchmark content)
 task:
   statement: Design a free-space system to measure a sample-transmission change of about 10^-4 despite
@@ -53,11 +55,11 @@ answer_contract:
   - answers.q5
   permit_additional_explanation: true
   method_shape:
-    q1: '{family,observable,free_space_sample_path,linear_detector}; supported function families are simultaneous_reference, sample_state_modulation, and active_source_stabilization.'
-    q2: '{method,drift_control_tracks_source_variation,drift_timescale_s,cycle_timescale_s,out_of_loop_monitor}; times are quantity objects convertible to s. Comparison cycle must be shorter than drift time, and active stabilization needs an out-of-loop monitor.'
+    q1: '{family,observable,free_space_sample_path,linear_detector}; supported pairs are simultaneous_reference/sample_reference_ratio, sample_state_modulation/modulated_transmission, active_source_stabilization/sequential_transmission, and interleaved_reference/interleaved_sample_blank_ratio.'
+    q2: '{method,drift_control_tracks_source_variation,drift_timescale_s,cycle_timescale_s,out_of_loop_monitor}; method matches q1 family. Times are quantity objects convertible to s. The full comparison cycle must be shorter than drift time. Active stabilization needs an out-of-loop monitor.'
     q3: '{unattenuated_current_ma,attenuation_fraction,linear_limit_ma,measured_fractional_noise_floor}; currents are quantity objects convertible to mA and fractions to unit 1. Attenuation must keep current strictly below the linear limit and measured floor below 1e-4.'
     q4: '{blank,dark,linearity,known_attenuation}: boolean calibration claims.'
-    q5: 'Array of {family,observable,drift_method,has_observable,has_drift_control,has_linearity_calibration}; ratio and balanced difference on one split-beam layout count as one family. Observable and drift functions must match the physical family.'
+    q5: 'Array of {family,observable,drift_method,has_observable,has_drift_control,has_linearity_calibration}; ratio and balanced difference on one split-beam layout count as one family. Every entry must include the q1 pair and corresponding q2 method, with all three controls true.'
   notes: Typed development contract only; unfamiliar physically plausible functions abstain.
 gold:
   universal_constraints:
@@ -102,6 +104,11 @@ gold:
     example: An independent power monitor actively stabilizes the illumination before sequential sample
       and blank transmission readings; an out-of-loop monitor verifies residual drift, and dark, linearity,
       and known-attenuation measurements calibrate the detector response.
+  - id: interleaved_reference
+    example: Switch between a fixed sample path and a blank path on one linear detector.
+      Normalize against adjacent blank readings within the source drift time. Calibrate
+      throughput differences with blanks in both arms, subtract dark current and verify
+      a known step at the switching rate after allowing for detector settling.
 scoring:
   criteria:
   - id: c_q1
@@ -131,6 +138,6 @@ validation:
   - valid_alternatives_and_adversarial_fixtures
   - autonomous_oracle_calibration
   implemented_checks:
-  - development_typed_design_wave_v0.2
+  - development_typed_design_wave_v0.3
   - positive_alternative_invalid_and_abstention_fixtures
   notes: The development scorer checks declared function and numeric consistency, not realization of a complete instrument or measured precision. No release verification is claimed.

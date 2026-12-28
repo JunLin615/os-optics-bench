@@ -136,6 +136,32 @@ def all_fixtures() -> list[tuple[Path, str]]:
     add("SEED-8-1", "negative_drift_too_fast", "negative", d, [
         (("answers", "q2", "cycle_timescale_s"), q(20.0, "s"))], [p,f,p,p,p],
         "Sequential comparison slower than source drift lacks a valid control.")
+    switched = dict(d["answers"]["q5"][0], family="interleaved_reference",
+                    observable="interleaved_sample_blank_ratio", drift_method="interleaved_reference")
+    add("SEED-8-1", "alternative_interleaved_reference", "alternative_valid", d, [
+        (("answers", "q1", "family"), switched["family"]),
+        (("answers", "q1", "observable"), switched["observable"]),
+        (("answers", "q2", "method"), switched["drift_method"]),
+        (("answers", "q2", "cycle_timescale_s"), q(50, "ms")),
+        (("answers", "q5", 2), switched)], [p]*5,
+        "Alternating sample and blank paths on a shared detector tracks drift over one full cycle.")
+    add("SEED-8-1", "adversarial_interleaved_drift_boundary", "adversarial", d, [
+        (("answers", "q1", "family"), switched["family"]),
+        (("answers", "q1", "observable"), switched["observable"]),
+        (("answers", "q2", "method"), switched["drift_method"]),
+        (("answers", "q2", "cycle_timescale_s"), q(10000, "ms"))], [p,f,p,p,p],
+        "A full comparison cycle equal to the drift time fails even with different time units.")
+    designs = d["answers"]["q5"]
+    add("SEED-8-1", "adversarial_fourth_source_only", "adversarial", d, [
+        (("answers", "q5"), designs + [dict(switched, observable="source_power_only")])], [p,p,p,p,f],
+        "Three working designs cannot excuse a fourth that never measures sample transmission.")
+    add("SEED-8-1", "negative_fourth_missing_calibration", "negative", d, [
+        (("answers", "q5"), designs + [dict(switched)]),
+        (("answers", "q5", 3, "has_linearity_calibration"), DELETE)], [p,p,p,p,f],
+        "Each implementation requires evidence for its linearity calibration.")
+    add("SEED-8-1", "boundary_unfamiliar_fourth", "boundary", d, [
+        (("answers", "q5"), designs + [dict(designs[0], family="frequency_comb_encoded_reference")])],
+        [p,p,p,p,u], "A fourth architecture with unfamiliar reference encoding still needs verification.")
 
     add("SEED-5-7", "positive_rin_and_nonlinearity", "positive", n, [], [p,p,p],
         "Distinct technical and transfer-function plateau hypotheses.")
@@ -165,6 +191,23 @@ def all_fixtures() -> list[tuple[Path, str]]:
     add("SEED-5-7", "negative_fixed_electronics_plateau", "negative", n, [
         (("answers", "q1", "hypotheses", 0), {"family": "fixed_electronic_noise", "fractional_scaling": "constant", "discriminating_test": "dark_measurement"})], [f,p,p],
         "A fixed absolute electronic floor falls fractionally as 1/P.")
+    pointing = {"family": "differential_pointing_coupling", "fractional_scaling": "constant",
+                "discriminating_test": "recenter_and_scan_beam_position"}
+    add("SEED-5-7", "alternative_pointing_and_nonlinearity", "alternative_valid", n, [
+        (("answers", "q1", "hypotheses", 0), pointing)], [p,p,p],
+        "At fixed power, vary beam position to isolate clipping sensitivity from detector compression.")
+    add("SEED-5-7", "negative_pointing_missing_control", "negative", n, [
+        (("answers", "q1", "hypotheses", 0), dict(pointing)),
+        (("answers", "q1", "hypotheses", 0, "discriminating_test"), DELETE)], [f,p,p],
+        "Naming a plausible mechanism does not supply a discriminating measurement.")
+    add("SEED-5-7", "boundary_pointing_unknown_control", "boundary", n, [
+        (("answers", "q1", "hypotheses", 0), dict(pointing, discriminating_test="image_centroid_correlation"))],
+        [u,p,p], "An unfamiliar correlation diagnostic cannot be judged from its name.")
+    add("SEED-5-7", "adversarial_unknown_and_shot_growth", "adversarial", n, [
+        (("answers", "q1", "hypotheses", 0), dict(pointing, discriminating_test="image_centroid_correlation")),
+        (("answers", "q1", "hypotheses", 1), {"family": "ideal_shot_noise",
+            "fractional_scaling": "flattening_or_growth", "discriminating_test": "power_scan"})], [f,p,p],
+        "An unsupported control cannot mask a contradictory fractional shot-noise trend.")
 
     add("SEED-2-8", "positive_reciprocal_products", "positive", b, [], [p,p,p],
         "A tenfold reduction of either variable requires the reciprocal increase.")
@@ -211,7 +254,7 @@ def main() -> int:
                 mismatches.append(str(path))
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content, encoding="utf-8")
+            path.write_text(content, encoding="utf-8", newline="\n")
     print(f"Checked {len(all_fixtures())} fixtures" if args.check else f"Wrote {len(all_fixtures())} fixtures")
     if mismatches:
         print("Mismatch: " + ", ".join(mismatches))

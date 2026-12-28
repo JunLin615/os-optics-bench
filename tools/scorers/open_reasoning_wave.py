@@ -40,12 +40,15 @@ def finite(value: Any, unit: str) -> float | None:
         "s": {"s": 1.0, "ms": 0.001, "min": 60.0},
         "mA": {"mA": 1.0, "A": 1000.0, "uA": 0.001, "µA": 0.001},
     }
-    if not isinstance(value, dict) or value.get("unit") not in factors[unit]:
+    if not isinstance(value, dict) or not isinstance(value.get("unit"), str) or value["unit"] not in factors[unit]:
         return None
     number = value.get("value")
     if isinstance(number, bool) or not isinstance(number, (int, float)):
         return None
-    result = float(number) * factors[unit][value["unit"]]
+    try:
+        result = float(number) * factors[unit][value["unit"]]
+    except OverflowError:
+        return None
     return result if math.isfinite(result) else None
 
 
@@ -61,7 +64,9 @@ ARCHITECTURES = {
     "simultaneous_reference": ("sample_reference_ratio", "simultaneous_reference"),
     "sample_state_modulation": ("modulated_transmission", "sample_state_modulation"),
     "active_source_stabilization": ("sequential_transmission", "active_source_stabilization"),
+    "interleaved_reference": ("interleaved_sample_blank_ratio", "interleaved_reference"),
 }
+NO_TRANSMISSION = {"source_power_only", "unreferenced_raw_power"}
 
 
 def _design(answer: dict[str, Any]) -> list[dict[str, Any]]:
@@ -78,7 +83,7 @@ def _design(answer: dict[str, Any]) -> list[dict[str, Any]]:
         linear = field(q1, "linear_detector")
         if MISSING in (field(q1, "family"), field(q1, "observable"), path, linear):
             out.append(missing("c_q1", "answers.q1.family/observable/free_space_sample_path/linear_detector"))
-        elif path is False or linear is False or observable in {"source_power_only", "unreferenced_raw_power"}:
+        elif path is False or linear is False or observable in NO_TRANSMISSION:
             out.append(verdict("c_q1", "fail", "The stated path or observable cannot resolve calibrated sample transmission.", "physical_contradiction"))
         elif path is not True or linear is not True:
             out.append(unknown("c_q1", "answers.q1"))
@@ -104,8 +109,8 @@ def _design(answer: dict[str, Any]) -> list[dict[str, Any]]:
             out.append(verdict("c_q2", "fail", "Drift and comparison times must be positive finite values.", "malformed_claim"))
         elif matched is False or cycle >= drift or (method == "active_source_stabilization" and monitor is False):
             out.append(verdict("c_q2", "fail", "The proposed comparison does not track source drift on its time scale.", "physical_contradiction"))
-        elif matched is not True or monitor not in (True, False):
-            out.append(unknown("c_q2", "answers.q2"))
+        elif not isinstance(monitor, bool) or not isinstance(matched, bool):
+            out.append(verdict("c_q2", "fail", "Drift tracking and monitor claims must be booleans.", "malformed_claim"))
         elif method not in {v[1] for v in ARCHITECTURES.values()}:
             out.append(unknown("c_q2", "answers.q2.method"))
         elif isinstance(q1, dict) and name(field(q1, "family")) in ARCHITECTURES and method != ARCHITECTURES[name(q1["family"])][1]:
@@ -153,6 +158,8 @@ def _design(answer: dict[str, Any]) -> list[dict[str, Any]]:
         known: set[str] = set()
         unresolved = False
         invalid = False
+        incomplete = False
+        controls = ("has_observable", "has_drift_control", "has_linearity_calibration")
         for design in q5:
             family = name(field(design, "family"))
             observable = name(field(design, "observable"))
@@ -160,24 +167,28 @@ def _design(answer: dict[str, Any]) -> list[dict[str, Any]]:
             # A balanced difference and a ratio on the same split-beam path are one family.
             if family == "balanced_split_beam":
                 family = "simultaneous_reference"
-            if field(design, "has_observable") is False or field(design, "has_drift_control") is False or field(design, "has_linearity_calibration") is False:
+            if observable in NO_TRANSMISSION or any(field(design, k) is False for k in controls):
                 invalid = True
+            elif any(field(design, k) is MISSING for k in ("family", "observable", "drift_method", *controls)):
+                incomplete = True
             elif family in ARCHITECTURES and observable in {v[0] for v in ARCHITECTURES.values()} and observable != ARCHITECTURES[family][0]:
                 invalid = True
             elif family in ARCHITECTURES and drift_method in {v[1] for v in ARCHITECTURES.values()} and drift_method != ARCHITECTURES[family][1]:
                 invalid = True
-            elif family in ARCHITECTURES and (observable, drift_method) == ARCHITECTURES[family] and all(field(design, k) is True for k in ("has_observable", "has_drift_control", "has_linearity_calibration")):
+            elif family in ARCHITECTURES and (observable, drift_method) == ARCHITECTURES[family] and all(field(design, k) is True for k in controls):
                 known.add(family)
             else:
                 unresolved = True
         if invalid:
             out.append(verdict("c_q5", "fail", "At least one proposed design lacks an observable, drift control, or linearity calibration.", "physical_contradiction"))
-        elif len(known) >= 3:
-            out.append(verdict("c_q5", "pass", "Three distinct physical measurement and drift-control families are complete."))
+        elif incomplete:
+            out.append(missing("c_q5", "answers.q5 design fields"))
         elif unresolved:
             out.append(unknown("c_q5", "answers.q5 family or functional evidence"))
+        elif len(known) >= 3:
+            out.append(verdict("c_q5", "pass", "At least three distinct measurement and drift-control families are complete."))
         else:
-            out.append(verdict("c_q5", "fail", "Changing split-beam readout arithmetic does not add a third physical architecture.", "duplicate_architecture"))
+            out.append(verdict("c_q5", "fail", "Repeated physical architectures count only once.", "duplicate_architecture"))
     return out
 
 
@@ -186,6 +197,7 @@ PLATEAU = {
     "channel_gain_imbalance": ("constant", "rebalance_gain"),
     "detector_nonlinearity": ("flattening_or_growth", "attenuation_linearity_scan"),
     "bandwidth_growth": ("flattening_or_growth", "hold_bandwidth_fixed"),
+    "differential_pointing_coupling": ("constant", "recenter_and_scan_beam_position"),
 }
 
 
@@ -194,24 +206,31 @@ def _noise(answer: dict[str, Any]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     if q1 is MISSING:
         out.append(missing("c_q1", "answers.q1"))
+    elif isinstance(q1, dict) and "hypotheses" not in q1:
+        out.append(missing("c_q1", "answers.q1.hypotheses"))
     elif not isinstance(q1, dict) or not isinstance(field(q1, "hypotheses"), list):
         out.append(unknown("c_q1", "answers.q1.hypotheses"))
     else:
         families: set[str] = set()
         unresolved = False
         invalid = False
+        incomplete = False
         for item in q1["hypotheses"]:
             family = name(field(item, "family"))
             scaling = name(field(item, "fractional_scaling"))
             test = name(field(item, "discriminating_test"))
-            if family in {"ideal_shot_noise", "fixed_electronic_noise"} and scaling == "constant":
+            if family in {"ideal_shot_noise", "fixed_electronic_noise"} and scaling in {"constant", "flattening_or_growth"}:
                 invalid = True
+            elif any(field(item, k) is MISSING for k in ("family", "fractional_scaling", "discriminating_test")):
+                incomplete = True
             elif family in PLATEAU and (scaling, test) == PLATEAU[family]:
                 families.add(family)
             else:
                 unresolved = True
         if invalid:
             out.append(verdict("c_q1", "fail", "Ideal shot or fixed electronic noise alone cannot cause a high-power fractional plateau.", "physical_contradiction"))
+        elif incomplete:
+            out.append(missing("c_q1", "answers.q1.hypotheses family, scaling or discriminating test"))
         elif len(families) >= 2 and not unresolved:
             out.append(verdict("c_q1", "pass", "Distinct plateau mechanisms have matching power trends and discriminating controls."))
         elif unresolved:
