@@ -48,9 +48,15 @@ def to_si(quantity: dict[str, Any], expected_dimension: str | None = None) -> fl
     if expected_dimension is not None and dimension != expected_dimension:
         raise PhysicsCheckError(f"expected {expected_dimension}, received {dimension}")
     value = quantity["value"]
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise PhysicsCheckError("quantity value must be a finite number")
-    return float(value) * factor
+    try:
+        converted = float(value) * factor
+    except OverflowError as exc:
+        raise PhysicsCheckError("quantity value must be a finite number") from exc
+    if not math.isfinite(converted):
+        raise PhysicsCheckError("quantity value must be a finite number")
+    return converted
 
 
 def _givens(case: dict[str, Any]) -> dict[str, dict[str, Any]]:
