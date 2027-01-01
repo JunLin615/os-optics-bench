@@ -72,6 +72,18 @@ class ScoringRuntimeTests(unittest.TestCase):
         self.assertEqual(result["scores"]["capped_total"], 0.65)
         self.assertEqual(list(self.validator.iter_errors(result)), [])
 
+    def test_oversized_integer_fails_only_its_criterion(self) -> None:
+        for value in (10**400, -(10**400)):
+            with self.subTest(value=value):
+                answer = copy.deepcopy(ANSWER)
+                answer["answers"]["q2"]["delay_change"]["value"] = value
+                raw = json.dumps(answer)
+                result = evaluate_case(self.case, json.loads(raw), raw_answer=raw)
+                self.assertEqual(result["failure_mode"], "invalid_contract")
+                self.assertEqual([c["score"] for c in result["criterion_scores"]], [1, 0, 1])
+                self.assertEqual(result["scores"]["capped_total"], 0.65)
+                self.assertEqual(list(self.validator.iter_errors(result)), [])
+
     def test_optional_prose_does_not_change_deterministic_score(self) -> None:
         baseline = evaluate_case(self.case, ANSWER)
         answer = copy.deepcopy(ANSWER)
